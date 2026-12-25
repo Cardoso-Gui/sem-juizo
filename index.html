@@ -4,6 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0710">
+<meta name="description" content="Um jogo para dois.">
+<meta property="og:title" content="Sem Juízo">
+<meta property="og:description" content="Um jogo para dois.">
+<meta property="og:image" content="https://cardoso-gui.github.io/sem-juizo/icon-512.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sem Juízo">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23190a14'/%3E%3Ctext x='50' y='72' font-size='62' text-anchor='middle'%3E🔥%3C/text%3E%3C/svg%3E">
 <title>Sem Juízo</title>
 <style>
   :root { --c1:#ffb86b; --c2:#ff5f8f; --bg:#0d0710; --tinta:#1b0509; }
@@ -41,6 +52,8 @@
   .btn { width:100%; padding:18px; border:0; border-radius:999px; font-size:1.08rem; font-weight:800; font-family:inherit; letter-spacing:.01em; cursor:pointer; color:var(--tinta);
          background:var(--grad); box-shadow:0 10px 30px -6px var(--c2), inset 0 1px 0 rgba(255,255,255,.35); transition:transform .12s, opacity .2s; }
   .btn:active { transform:scale(.97); }
+  .btn.sec { background:rgba(255,255,255,.08); color:#fdf3ee; border:1px solid rgba(255,255,255,.2); box-shadow:none; }
+  .acoes { margin-top:auto; display:flex; flex-direction:column; gap:10px; }
   .btn:disabled { opacity:.35; box-shadow:none; cursor:default; }
   .btn:focus-visible, .seg button:focus-visible, .sair:focus-visible { outline:2px solid #fff; outline-offset:3px; }
 
@@ -142,12 +155,15 @@
       <li><b>Verdade:</b> apenas o sorteado responde.</li>
       <li><b>Desafio</b> (só no Incêndio): apenas o sorteado cumpre. Nos desafios com tempo, a carta traz um cronômetro.</li>
       <li><b>Sorteio:</b> é aleatório, feito na hora a cada carta.</li>
-      <li><b>Cartas novas a cada partida:</b> o jogo sorteia 10 de cada baralho, então nenhuma noite é igual à outra.</li>
+      <li><b>Cartas novas a cada partida:</b> o jogo sorteia 10 de cada baralho e só repete uma carta depois que todas já saíram.</li>
       <li><b>Não quer?</b> Toque em "Pular esta carta" e segue o jogo.</li>
     </ul>
   </details>
 
-  <button class="btn" id="btn-comecar" style="margin-top:auto">Começar 🔥</button>
+  <div class="acoes">
+    <button class="btn sec oculto" id="btn-continuar">Continuar partida</button>
+    <button class="btn" id="btn-comecar">Começar 🔥</button>
+  </div>
 </main>
 
 <!-- TELA DE JOGO -->
@@ -196,7 +212,7 @@
 /* ============ CONTEÚDO ============
    Carta = texto simples, ou objeto { t: texto, ... } com marcações:
    g: 1        -> grupo de tema: cartas do mesmo grupo não saem seguidas
-   f: 1        -> carta fixa: entra em toda partida
+   f: 1        -> carta fixa: entra em toda partida, mesmo com o rodízio das outras
    so: 'H'/'M' -> carta exclusiva: só o homem (H) ou só a mulher (M) cumpre
    Desafio com "X minuto(s)" ou "X segundos" no texto ganha cronômetro na carta.
    Cada partida sorteia POR_PARTIDA cartas de cada lista. */
@@ -330,11 +346,33 @@ function montarBaralho(cartas) {
   return out;
 }
 
-// Cartas da partida: as fixas mais um sorteio do resto.
-function sortear(lista) {
-  const fixas = lista.filter(c => c.f);
-  return fixas.concat(embaralhar(lista.filter(c => !c.f)).slice(0, POR_PARTIDA - fixas.length));
+/* memória no aparelho: nomes, cartas que já saíram e partida em andamento */
+const CHAVE = 'semjuizo:' + location.pathname;
+const M = (() => { try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch (e) { return {}; } })();
+M.vistas = M.vistas || {};
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(M)); } catch (e) {} }
+
+// Cartas da partida: as fixas sempre entram; o resto é sorteado entre as que ainda não saíram.
+// Quando o baralho inteiro já passou, o rodízio recomeça.
+function sortear(lista, chave) {
+  const txt = c => c.t || c, fixas = lista.filter(c => c.f), resto = lista.filter(c => !c.f);
+  const n = Math.min(POR_PARTIDA - fixas.length, resto.length);
+  let vistas = M.vistas[chave] || [];
+  let escolhidas = embaralhar(resto.filter(c => !vistas.includes(txt(c)))).slice(0, n);
+  if (escolhidas.length < n) {
+    vistas = [];
+    escolhidas = escolhidas.concat(embaralhar(resto.filter(c => !escolhidas.includes(c))).slice(0, n - escolhidas.length));
+  }
+  M.vistas[chave] = vistas.concat(escolhidas.map(txt));
+  return fixas.concat(escolhidas);
 }
+
+/* mantém a tela do celular acesa durante o jogo (onde o navegador permite) */
+let trava = null;
+async function manterTela() { try { if ('wakeLock' in navigator) trava = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && $('tela-jogo').classList.contains('ativa')) manterTela();
+});
 
 function indice(k) {
   const idx = [0, 1].filter(i => J.sexo[i] === k);
@@ -385,7 +423,7 @@ function alternarTimer() {
   }, 250);
 }
 
-const J = { nomes: ['', ''], sexo: ['H', 'M'], nivel: 0, nivelInicial: 0, baralho: [], total: 0, rodada: 0 };
+const J = { nomes: ['', ''], sexo: ['H', 'M'], nivel: 0, nivelInicial: 0, proximo: 0, baralho: [], total: 0, rodada: 0 };
 
 function mostrarTela(id) {
   document.querySelectorAll('.tela').forEach(t => t.classList.toggle('ativa', t.id === id));
@@ -395,18 +433,22 @@ function mostrarEstado(id) {
   ['st-carta', 'st-aviso'].forEach(s => $(s).classList.toggle('oculto', s !== id));
 }
 
+function pintarNivel(n) {
+  J.nivel = n;
+  document.body.dataset.nivel = n;
+  $('nivel-nome').textContent = NIVEIS[n].nome;
+  $('chamas').innerHTML = NIVEIS.map((_, i) => '<span class="' + (i <= n ? 'on' : '') + '">🔥</span>').join('');
+}
+
 function iniciarNivel(n) {
   const nv = NIVEIS[n];
-  J.nivel = n;
+  pintarNivel(n);
   // verdades e desafios no mesmo baralho, misturados
   J.baralho = montarBaralho([
-    ...sortear(nv.verdades).map(c => ({ tipo: 'verdade', t: c.t || c, g: c.g, so: c.so })),
-    ...sortear(nv.desafios).map(c => ({ tipo: 'desafio', t: c.t || c, g: c.g, so: c.so }))
+    ...sortear(nv.verdades, n + 'v').map(c => ({ tipo: 'verdade', t: c.t || c, g: c.g, so: c.so })),
+    ...sortear(nv.desafios, n + 'd').map(c => ({ tipo: 'desafio', t: c.t || c, g: c.g, so: c.so }))
   ]);
   J.total = J.baralho.length;
-  document.body.dataset.nivel = n;
-  $('nivel-nome').textContent = nv.nome;
-  $('chamas').innerHTML = NIVEIS.map((_, i) => '<span class="' + (i <= n ? 'on' : '') + '">🔥</span>').join('');
   proximaCarta();
 }
 
@@ -414,6 +456,7 @@ function proximaCarta() {
   const carta = J.baralho.shift(), rodada = ++J.rodada;
   prepararTimer(0);
   if (!carta) return avisoDeNivel();
+  M.jogo = { nivel: J.nivel, total: J.total, baralho: [carta].concat(J.baralho) }; salvar(); // para retomar se a página recarregar
   const feitas = J.total - J.baralho.length, ehVerdade = carta.tipo === 'verdade';
   $('resta').textContent = feitas + ' / ' + J.total;
   $('barra').style.width = (feitas / J.total * 100) + '%';
@@ -450,19 +493,39 @@ function proximaCarta() {
   })();
 }
 
-// Aviso entre níveis (e tela final depois do último)
-function avisoDeNivel() {
-  const ultimo = J.nivel === NIVEIS.length - 1, prox = NIVEIS[J.nivel + 1];
-  if (!ultimo) document.body.dataset.nivel = J.nivel + 1; // já pinta a tela com a cor do próximo nível
-  $('aviso-emoji').textContent = ultimo ? '💋' : '🔥'.repeat(J.nivel + 2);
-  $('aviso-rotulo').textContent = ultimo ? 'Fim de jogo' : NIVEIS[J.nivel].nome + ' concluído · subindo de nível';
-  $('aviso-titulo').textContent = ultimo ? 'Acabou o baralho' : prox.nome;
-  $('aviso-texto').textContent = ultimo ? 'O resto da noite é com vocês.' : prox.aviso;
-  $('btn-aviso').textContent = ultimo ? 'Jogar de novo' : 'Entrar no ' + prox.nome;
+// Tela de aviso: abertura do nível n, ou fim de jogo quando n passa do último.
+function anunciar(n, rotulo) {
+  const nv = NIVEIS[n];
+  J.proximo = n;
+  if (nv) pintarNivel(n);
+  M.jogo = nv ? { anunciar: n, rotulo: rotulo } : null; salvar();
+  $('resta').textContent = ''; $('barra').style.width = '0';
+  $('aviso-emoji').textContent = nv ? '🔥'.repeat(n + 1) : '💋';
+  $('aviso-rotulo').textContent = rotulo;
+  $('aviso-titulo').textContent = nv ? nv.nome : 'Acabou o baralho';
+  $('aviso-texto').textContent = nv ? nv.aviso : 'O resto da noite é com vocês.';
+  $('btn-aviso').textContent = nv ? 'Entrar no ' + nv.nome : 'Jogar de novo';
   mostrarEstado('st-aviso');
 }
+function avisoDeNivel() {
+  const prox = J.nivel + 1;
+  anunciar(prox, NIVEIS[prox] ? NIVEIS[J.nivel].nome + ' concluído · subindo de nível' : 'Fim de jogo');
+}
 
-function voltarAoInicio() { prepararTimer(0); J.rodada++; document.body.dataset.nivel = 0; mostrarTela('tela-inicio'); }
+function entrarNoJogo() {
+  [0, 1].forEach(i => J.nomes[i] = $('nome' + i).value.trim() || 'Jogador ' + (i + 1));
+  M.nomes = [0, 1].map(i => $('nome' + i).value.trim()); M.sexo = J.sexo.slice();
+  mostrarTela('tela-jogo');
+  manterTela();
+}
+
+function voltarAoInicio() {
+  prepararTimer(0); J.rodada++;
+  M.jogo = null; salvar();
+  if (trava) { trava.release().catch(() => {}); trava = null; }
+  $('btn-continuar').classList.add('oculto');
+  document.body.dataset.nivel = 0; mostrarTela('tela-inicio');
+}
 
 /* ============ EVENTOS ============ */
 document.querySelectorAll('.seg[data-jogador] button').forEach(b => b.addEventListener('click', () => {
@@ -482,15 +545,29 @@ NIVEIS.forEach((n, i) => {
 });
 
 $('btn-comecar').addEventListener('click', () => {
-  [0, 1].forEach(i => J.nomes[i] = $('nome' + i).value.trim() || 'Jogador ' + (i + 1));
-  mostrarTela('tela-jogo');
-  iniciarNivel(J.nivelInicial);
+  entrarNoJogo();
+  anunciar(J.nivelInicial, 'Nível ' + (J.nivelInicial + 1) + ' de ' + NIVEIS.length);
+});
+$('btn-continuar').addEventListener('click', () => {
+  const g = M.jogo;
+  entrarNoJogo();
+  if (!g.baralho) return anunciar(g.anunciar, g.rotulo);
+  pintarNivel(g.nivel); J.total = g.total; J.baralho = g.baralho.slice();
+  proximaCarta();
 });
 $('btn-proxima').addEventListener('click', proximaCarta);
 $('btn-pular').addEventListener('click', proximaCarta);
 $('btn-timer').addEventListener('click', alternarTimer);
-$('btn-aviso').addEventListener('click', () => J.nivel < NIVEIS.length - 1 ? iniciarNivel(J.nivel + 1) : voltarAoInicio());
+$('btn-aviso').addEventListener('click', () => NIVEIS[J.proximo] ? iniciarNivel(J.proximo) : voltarAoInicio());
 $('btn-sair').addEventListener('click', () => { if (confirm('Sair do jogo e voltar para a tela inicial?')) voltarAoInicio(); });
+
+// ao abrir: devolve nomes e sexo guardados e oferece continuar a partida interrompida
+if (M.nomes) [0, 1].forEach(i => {
+  $('nome' + i).value = M.nomes[i] || '';
+  const b = document.querySelector('.seg[data-jogador="' + i + '"] [data-sexo="' + (M.sexo || J.sexo)[i] + '"]');
+  if (b) b.click();
+});
+if (M.jogo) $('btn-continuar').classList.remove('oculto');
 </script>
 </body>
 </html>
