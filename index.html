@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0710">
+<title>Sem Juízo</title>
+<style>
+  :root { --c1:#ffb86b; --c2:#ff5f8f; --bg:#0d0710; --grad:linear-gradient(120deg, var(--c1), var(--c2)); }
+  body[data-nivel="1"] { --c1:#ff9a3d; --c2:#ff2e63; }
+  body[data-nivel="2"] { --c1:#ff5a1f; --c2:#d4002a; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body { font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:#fdf3ee; background:var(--bg); overflow-x:hidden; }
+
+  /* fundo: duas luzes desfocadas na cor do nível */
+  .luz { position:fixed; width:70vmax; height:70vmax; border-radius:50%; filter:blur(90px); opacity:.34; pointer-events:none; z-index:0; transition:background .8s; }
+  .luz.a { background:var(--c2); top:-35vmax; left:-25vmax; animation:flutua 14s ease-in-out infinite alternate; }
+  .luz.b { background:var(--c1); bottom:-40vmax; right:-30vmax; animation:flutua 18s ease-in-out infinite alternate-reverse; }
+  @keyframes flutua { to { transform:translate(8vmax, 6vmax) scale(1.15); } }
+
+  .tela { position:relative; z-index:1; display:none; max-width:460px; margin:0 auto; min-height:100vh; min-height:100dvh;
+          padding:max(22px, env(safe-area-inset-top)) 20px max(26px, env(safe-area-inset-bottom)); flex-direction:column; gap:16px; }
+  .tela.ativa { display:flex; }
+
+  h1 { font-size:clamp(2.6rem, 13vw, 3.6rem); font-weight:900; line-height:.95; letter-spacing:-.04em; text-align:center; margin-top:18px;
+       background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  h1 small { display:block; font-size:.42em; font-weight:500; letter-spacing:.02em; color:#fdf3ee; opacity:.85; margin:.25em 0; -webkit-text-fill-color:#fdf3ee; }
+  .sub { text-align:center; opacity:.65; font-size:.95rem; margin-bottom:6px; }
+
+  .vidro { background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.1); border-radius:22px; padding:16px;
+           -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); display:flex; flex-direction:column; gap:12px; }
+  label, .rotulo { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.14em; opacity:.6; }
+  input[type=text] { width:100%; padding:14px 16px; border-radius:14px; border:1px solid rgba(255,255,255,.14); background:rgba(0,0,0,.32); color:#fff; font-size:1.05rem; font-family:inherit; }
+  input[type=text]::placeholder { color:rgba(255,255,255,.35); }
+  input[type=text]:focus { outline:2px solid var(--c1); outline-offset:1px; }
+  .seg { display:flex; gap:6px; background:rgba(0,0,0,.3); border-radius:14px; padding:4px; }
+  .seg button { flex:1; padding:11px 6px; border-radius:11px; border:0; background:transparent; color:#fdf3ee; font-size:.95rem; font-family:inherit; cursor:pointer; opacity:.7; transition:.2s; }
+  .seg button[aria-pressed="true"] { background:var(--grad); color:#1b0509; font-weight:800; opacity:1; box-shadow:0 4px 14px rgba(255,60,90,.35); }
+
+  .btn { width:100%; padding:18px; border:0; border-radius:999px; font-size:1.08rem; font-weight:800; font-family:inherit; letter-spacing:.01em; cursor:pointer; color:#1b0509;
+         background:var(--grad); box-shadow:0 10px 30px -6px var(--c2), inset 0 1px 0 rgba(255,255,255,.35); transition:transform .12s, opacity .2s; }
+  .btn:active { transform:scale(.97); }
+  .btn:disabled { opacity:.35; box-shadow:none; cursor:default; }
+  .btn:focus-visible, .seg button:focus-visible, .sair:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+
+  /* topo do jogo */
+  .topo { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; }
+  .nivel-nome { font-size:1.9rem; font-weight:900; letter-spacing:-.03em; line-height:1; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .chamas { font-size:.95rem; letter-spacing:2px; margin-bottom:4px; }
+  .chamas span { opacity:.22; filter:grayscale(1); }
+  .chamas span.on { opacity:1; filter:none; }
+  .sair { background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); color:#fdf3ee; font-size:.8rem; font-family:inherit; border-radius:999px; padding:8px 14px; cursor:pointer; }
+  .progresso { display:flex; align-items:center; gap:10px; font-size:.78rem; opacity:.75; font-variant-numeric:tabular-nums; }
+  .barra { flex:1; height:5px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden; }
+  .barra i { display:block; height:100%; width:0; background:var(--grad); border-radius:99px; transition:width .4s ease; }
+
+  .palco { flex:1; display:flex; flex-direction:column; justify-content:center; gap:18px; }
+
+  /* carta com borda em degradê */
+  .carta { position:relative; border-radius:28px; padding:28px 22px 22px; text-align:center;
+           background:linear-gradient(170deg, rgba(40,18,30,.92), rgba(18,8,16,.94)) padding-box, linear-gradient(150deg, var(--c1), transparent 40%, transparent 60%, var(--c2)) border-box;
+           border:1.5px solid transparent; box-shadow:0 24px 60px -18px var(--c2), 0 2px 0 rgba(255,255,255,.04) inset; min-height:300px; display:flex; flex-direction:column; }
+  .carta.entra { animation:entra .45s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes entra { from { opacity:0; transform:translateY(26px) rotate(-2deg) scale(.94); } to { opacity:1; transform:none; } }
+  .tipo { align-self:center; font-size:.7rem; font-weight:800; letter-spacing:.2em; text-transform:uppercase; padding:7px 14px; border-radius:999px;
+          color:var(--c1); background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); }
+  .tipo.desafio { color:#1b0509; background:var(--grad); border-color:transparent; }
+  .texto { flex:1; display:flex; align-items:center; justify-content:center; font-size:clamp(1.3rem, 5.6vw, 1.6rem); font-weight:650; line-height:1.32; letter-spacing:-.01em; padding:22px 2px; text-wrap:balance; }
+
+  .sorteio { border-top:1px solid rgba(255,255,255,.1); padding-top:14px; }
+  .fichas { display:flex; gap:8px; margin-top:10px; }
+  .ficha { flex:1; padding:12px 8px; border-radius:14px; font-weight:700; font-size:1rem; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);
+           opacity:.45; transition:all .12s; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ficha.acesa { opacity:1; background:rgba(255,255,255,.16); }
+  .ficha.vence { opacity:1; background:var(--grad); color:#1b0509; border-color:transparent; transform:scale(1.05); box-shadow:0 8px 22px -6px var(--c2); }
+
+  .timer { display:flex; align-items:center; justify-content:center; gap:12px; margin:-6px 0 18px; }
+  .timer span { font-size:1.9rem; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.02em; min-width:3.2ch; }
+  .timer.fim span { color:var(--c1); animation:pulsa .6s ease-in-out 4; }
+  .timer button { padding:10px 20px; border-radius:999px; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.08); color:#fdf3ee; font:700 .9rem inherit; font-family:inherit; cursor:pointer; }
+  .pular { background:none; border:0; color:#fdf3ee; opacity:.6; font-size:.9rem; font-family:inherit; text-decoration:underline; text-underline-offset:3px; padding:14px; margin:4px auto 0; display:block; cursor:pointer; }
+
+  /* aviso de troca de nível */
+  .aviso-nivel { text-align:center; display:flex; flex-direction:column; align-items:center; gap:10px; animation:entra .5s cubic-bezier(.2,.9,.3,1.2); }
+  .aviso-nivel .emoji { font-size:4.2rem; animation:pulsa 1.4s ease-in-out infinite; }
+  @keyframes pulsa { 50% { transform:scale(1.14); } }
+  .aviso-nivel .grande { font-size:clamp(2.6rem, 13vw, 3.4rem); font-weight:900; letter-spacing:-.04em; line-height:1; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .aviso-nivel p { opacity:.75; max-width:30ch; line-height:1.45; margin-bottom:12px; }
+
+  .oculto { display:none !important; }
+  @media (prefers-reduced-motion: reduce) { .luz, .aviso-nivel .emoji, .carta.entra, .aviso-nivel { animation:none; } }
+</style>
+</head>
+<body data-nivel="0">
+<div class="luz a"></div><div class="luz b"></div>
+
+<!-- TELA INICIAL -->
+<main class="tela ativa" id="tela-inicio">
+  <h1>Sem Juízo</h1>
+  <p class="sub"><em>o que acontece entre quatro paredes</em><br>Verdade ou desafio para dois, em três níveis.</p>
+
+  <div class="vidro">
+    <label for="nome0">Jogador 1</label>
+    <input type="text" id="nome0" maxlength="16" placeholder="Nome" autocomplete="off">
+    <div class="seg" data-jogador="0">
+      <button type="button" data-sexo="H" aria-pressed="true">Homem</button>
+      <button type="button" data-sexo="M" aria-pressed="false">Mulher</button>
+    </div>
+  </div>
+
+  <div class="vidro">
+    <label for="nome1">Jogador 2</label>
+    <input type="text" id="nome1" maxlength="16" placeholder="Nome" autocomplete="off">
+    <div class="seg" data-jogador="1">
+      <button type="button" data-sexo="H" aria-pressed="false">Homem</button>
+      <button type="button" data-sexo="M" aria-pressed="true">Mulher</button>
+    </div>
+  </div>
+
+  <div class="vidro">
+    <span class="rotulo">Começar em</span>
+    <div class="seg" id="seg-nivel"></div>
+  </div>
+
+  <button class="btn" id="btn-comecar" style="margin-top:auto">Começar 🔥</button>
+</main>
+
+<!-- TELA DE JOGO -->
+<main class="tela" id="tela-jogo">
+  <div class="topo">
+    <div>
+      <div class="chamas" id="chamas" aria-hidden="true"></div>
+      <div class="nivel-nome" id="nivel-nome"></div>
+    </div>
+    <button class="sair" id="btn-sair">Sair</button>
+  </div>
+  <div class="progresso"><span id="resta"></span><div class="barra"><i id="barra"></i></div></div>
+
+  <div class="palco">
+    <!-- carta -->
+    <div id="st-carta">
+      <div class="carta" id="carta">
+        <div class="tipo" id="carta-tipo"></div>
+        <div class="texto" id="carta-texto"></div>
+        <div class="timer oculto" id="timer"><span id="timer-tempo" aria-live="polite"></span><button type="button" id="btn-timer">Iniciar</button></div>
+        <div class="sorteio">
+          <span class="rotulo" id="sorteio-rotulo"></span>
+          <div class="fichas"><div class="ficha" id="ficha0"></div><div class="ficha" id="ficha1"></div></div>
+        </div>
+      </div>
+      <button class="btn" id="btn-proxima" style="margin-top:20px">Próxima carta</button>
+      <button class="pular" id="btn-pular">Pular esta carta</button>
+    </div>
+
+    <!-- aviso de troca de nível / fim de jogo -->
+    <div id="st-aviso" class="oculto">
+      <div class="aviso-nivel">
+        <div class="emoji" id="aviso-emoji"></div>
+        <span class="rotulo" id="aviso-rotulo"></span>
+        <div class="grande" id="aviso-titulo"></div>
+        <p id="aviso-texto"></p>
+        <button class="btn" id="btn-aviso"></button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+/* ============ CONTEÚDO ============
+   Carta = texto simples, ou objeto { t: texto, ... } com marcações:
+   g: 1        -> grupo de tema: cartas do mesmo grupo não saem seguidas
+   so: 'H'/'M' -> carta exclusiva: só o homem (H) ou só a mulher (M) cumpre
+   Desafio com "X minuto(s)" ou "X segundos" no texto ganha cronômetro na carta.
+   Cada partida sorteia POR_PARTIDA cartas de cada lista. */
+const POR_PARTIDA = 10;
+const NIVEIS = [
+  {
+    nome: 'Esquenta',
+    aviso: 'Perguntas para aquecer o clima.',
+    verdades: [
+      'Qual parte do meu corpo você mais gosta de olhar quando eu não estou vendo?',
+      'O que eu faço, sem perceber, que te deixa com segundas intenções?',
+      'Qual foi o lugar mais inusitado em que você já ficou com vontade de me agarrar?',
+      'Que tipo de toque meu te arrepia na hora?',
+      'Qual foi o pensamento mais safado que você já teve comigo em público?',
+      'Qual carinho meu começa inocente e sempre te deixa querendo mais?',
+      'Qual momento nosso você mais gosta de relembrar quando está sozinho(a)?',
+      'O que eu poderia sussurrar no seu ouvido para te desconcentrar na hora?',
+      'Você prefere que eu tome a iniciativa ou gosta de comandar?',
+      'Qual cheiro meu te deixa com vontade de chegar mais perto?',
+      'Qual foi o sonho mais quente que você já teve comigo?',
+      'Se a gente tivesse só 10 minutos sozinhos agora, o que você faria comigo?',
+      'Você mandaria um nude se o outro pedisse?',
+      'Qual apelido ou palavra minha te deixa mole na hora?',
+      'Você prefere beijo lento e demorado ou beijo com pegada?',
+      'O que eu já usei (roupa, perfume, acessório) que você nunca esqueceu?',
+      'Em que momento do dia você mais sente vontade de mim?',
+      'Qual música te faz lembrar de mim de um jeito nada inocente?',
+      'Você já quis me dar um beijo daqueles bem quentes no meio de todo mundo? Onde foi?',
+      'Se fosse para ganhar um beijo agora, onde seria?'
+    ],
+    desafios: []
+  },
+  {
+    nome: 'Chama',
+    aviso: 'As perguntas ficam mais quentes. Sem fugir da resposta.',
+    verdades: [
+      'Qual foi a nossa melhor noite até hoje, e o que a tornou tão boa?',
+      'Qual fantasia você tem comigo e ainda não teve coragem de contar?',
+      'O que eu faço na cama que te deixa completamente sem controle?',
+      { t: 'Você já fez sexo a três?', g: 1 },
+      { t: 'O que você acha sobre sexo a três?', g: 1 },
+      'Em que lugar fora do quarto você mais tem vontade de fazer comigo?',
+      'Você prefere devagar e provocante ou intenso e sem aviso?',
+      'Qual peça de roupa (ou a falta dela) você mais gostaria de me ver usando?',
+      'Qual foi a coisa mais ousada que você já fez (ou quis fazer) comigo?',
+      'O que você gostaria que eu fizesse com mais frequência entre quatro paredes?',
+      'Qual foi a vez em que você mais me desejou e não pôde fazer nada na hora?',
+      'O que você mais gosta (ou gostaria) que eu fale no seu ouvido?',
+      'Luz acesa, meia-luz ou no escuro: como você prefere, e por quê?',
+      'Banho juntos, sofá ou cama: onde você mais gosta que as coisas comecem?',
+      'Você toparia que eu te vendasse? O que imagina que eu faria?',
+      { t: 'Você sairia em público usando um plug anal?', g: 1 },
+      'Você gostaria de receber uma massagem com óleo que não termina em massagem?',
+      'Você toparia passar um dia inteiro sem roupa íntima, só para me provocar?',
+      'Você toparia que eu mandasse em você por uma noite inteira, sem poder dizer não para os pedidos?',
+      'Você toparia transar em um lugar com risco de alguém ouvir?'
+    ],
+    desafios: []
+  },
+  {
+    nome: 'Incêndio',
+    aviso: 'Agora vale tudo: verdades pesadas e desafios, misturados e sorteados.',
+    verdades: [
+      { t: 'Calcinha vibradora num encontro, com o controle na mão do outro: você toparia?', g: 1 },
+      'Você toparia praticar exibicionismo? Em que situação?',
+      'O que você gostaria de testar em um motel?',
+      { t: 'Você faria sexo em público? Onde?', g: 1 },
+      'Qual é a posição que mais te leva à loucura comigo, e por quê?',
+      'Qual é a coisa mais safada que você já imaginou a gente fazendo e nunca me contou?',
+      'Qual brinquedo erótico você teria vontade de usar, e por quê?',
+      'No sexo oral, o que eu faço que te deixa louco(a), e o que você queria que eu fizesse diferente?',
+      'Você toparia gravar um vídeo nosso transando? O que faria questão que aparecesse?',
+      'Qual é o seu maior fetiche, aquele que você quase nunca conta para ninguém?',
+      { t: 'Se ele fosse gozar agora, onde você queria que fosse?', so: 'M' },
+      'Você toparia transar no carro, em um lugar deserto?',
+      'Você toparia fazer um 69 valendo aposta: quem goza primeiro perde?',
+      'Você toparia me acordar (ou ser acordado) com sexo oral?',
+      'Você toparia usar um vibrador durante o sexo?',
+      'Se você fosse usar uma fantasia (enfermeira, policial, bombeiro, empregada...), qual seria?',
+      'Você toparia transar na banheira ou na piscina? O que faria diferente lá?',
+      'Você toparia ir a um sex shop comigo e me deixar escolher uma coisa para usar em você?',
+      'Você toparia fazer um ensaio de fotos sensuais só para mim?',
+      'Qual é a fantasia que você mais tem vergonha de pedir?',
+      'Você toparia uma noite inteira sem pressa, só de provocação, até um dos dois implorar?'
+    ],
+    desafios: [
+      'Dê uma mordida de leve na parte íntima do outro jogador.',
+      'Beije a parte do corpo que o outro escolher.',
+      'Faça sexo oral no outro por 1 minuto.',
+      { t: 'Masturbe o outro por 1 minuto, olhando nos olhos, sem deixar chegar lá.', so: 'H' },
+      { t: 'Se masturbe na frente do outro por 1 minuto.', so: 'M' },
+      'Passe gelo na parte íntima do outro.',
+      'Balance a parte íntima na frente do rosto do outro, que não pode tocar.',
+      'Deixe o outro te amarrar ou segurar seus pulsos e fazer o que quiser por 1 minuto.',
+      'Escolha uma posição e fique nela com o outro por 1 minuto, só provocando, sem penetração.',
+      'Lamba ou chupe o lugar do corpo do outro que você mais gosta por 1 minuto.',
+      'Deite o outro e beije a parte interna das coxas dele(a) por 1 minuto.',
+      'Faça o outro gemer em 1 minuto, do jeito que quiser. Boca, mãos e dedos liberados; só não vale penetração.',
+      'Passe a língua devagar em volta da parte íntima do outro, sem encostar nela.',
+      'Esfregue seu corpo no do outro, sem roupa da cintura para cima, por 1 minuto.',
+      'Coloque a mão do outro onde você mais quer ser tocado(a) agora e mostre o ritmo.',
+      'Deixe o outro escolher uma posição para você ficar por 30 segundos. Ele(a) só olha, não pode tocar.',
+      'Dê um beijo de língua no outro com a mão dentro da roupa íntima dele(a), por 1 minuto.',
+      'Tire uma peça de roupa do outro, a que você quiser, e beije o lugar que ela cobria.',
+      'Deixe o outro passar a mão no seu corpo inteiro por 1 minuto, com você de olhos fechados.',
+      'O outro jogador te dá uma ordem, e você não pode negar.'
+    ]
+  }
+];
+
+/* ============ LÓGICA ============ */
+const $ = id => document.getElementById(id);
+const rand = n => Math.floor(Math.random() * n);
+
+function embaralhar(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// Embaralha, espalhando as cartas de grupo pelo meio do baralho.
+function montarBaralho(cartas) {
+  const esp = embaralhar(cartas.filter(c => c.g)), normais = embaralhar(cartas.filter(c => !c.g));
+  const n = cartas.length;
+  if (!esp.length || n < 2 * esp.length + 1) return embaralhar(cartas);
+  let pos;
+  do {
+    pos = embaralhar([...Array(n - 2).keys()].map(i => i + 1)).slice(0, esp.length).sort((a, b) => a - b);
+  } while (pos.some((p, i) => i && p - pos[i - 1] < 2));
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(pos.includes(i) ? esp.shift() : normais.shift());
+  return out;
+}
+
+function indice(k) {
+  const idx = [0, 1].filter(i => J.sexo[i] === k);
+  return idx.length === 1 ? idx[0] : rand(2);
+}
+
+/* som e vibração (falham em silêncio onde o aparelho não suporta) */
+let audio;
+function bip(freq, dur, atraso) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + (atraso || 0);
+    o.frequency.value = freq; o.connect(g); g.connect(audio.destination);
+    g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+function vibra(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+/* cronômetro da carta */
+let relogio = null;
+const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+function prepararTimer(seg) {
+  clearInterval(relogio); relogio = null;
+  $('timer').classList.toggle('oculto', !seg);
+  $('timer').classList.remove('fim');
+  $('timer').dataset.seg = seg || 0;
+  $('timer-tempo').textContent = mmss(seg || 0);
+  $('btn-timer').textContent = 'Iniciar';
+}
+function alternarTimer() {
+  const seg = +$('timer').dataset.seg;
+  if (relogio) return prepararTimer(seg); // clicar de novo zera
+  $('timer').classList.remove('fim');
+  $('btn-timer').textContent = 'Zerar';
+  bip(660, .08);
+  const fim = Date.now() + seg * 1000;
+  relogio = setInterval(() => {
+    const resta = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
+    $('timer-tempo').textContent = mmss(resta);
+    if (resta > 0) return;
+    clearInterval(relogio); relogio = null;
+    $('timer').classList.add('fim');
+    $('btn-timer').textContent = 'De novo';
+    [0, .35, .7].forEach(a => bip(988, .28, a));
+    vibra([400, 150, 400, 150, 600]);
+  }, 250);
+}
+
+const J = { nomes: ['', ''], sexo: ['H', 'M'], nivel: 0, nivelInicial: 0, baralho: [], total: 0, rodada: 0 };
+
+function mostrarTela(id) {
+  document.querySelectorAll('.tela').forEach(t => t.classList.toggle('ativa', t.id === id));
+  window.scrollTo(0, 0);
+}
+function mostrarEstado(id) {
+  ['st-carta', 'st-aviso'].forEach(s => $(s).classList.toggle('oculto', s !== id));
+}
+
+function iniciarNivel(n) {
+  const nv = NIVEIS[n];
+  J.nivel = n;
+  // verdades e desafios no mesmo baralho, misturados
+  J.baralho = montarBaralho([
+    ...embaralhar(nv.verdades).slice(0, POR_PARTIDA).map(c => ({ tipo: 'verdade', t: c.t || c, g: c.g, so: c.so })),
+    ...embaralhar(nv.desafios).slice(0, POR_PARTIDA).map(c => ({ tipo: 'desafio', t: c.t || c, g: c.g, so: c.so }))
+  ]);
+  J.total = J.baralho.length;
+  document.body.dataset.nivel = n;
+  $('nivel-nome').textContent = nv.nome;
+  $('chamas').innerHTML = NIVEIS.map((_, i) => '<span class="' + (i <= n ? 'on' : '') + '">🔥</span>').join('');
+  proximaCarta();
+}
+
+function proximaCarta() {
+  const carta = J.baralho.shift(), rodada = ++J.rodada;
+  prepararTimer(0);
+  if (!carta) return avisoDeNivel();
+  const feitas = J.total - J.baralho.length, ehVerdade = carta.tipo === 'verdade';
+  $('resta').textContent = feitas + ' / ' + J.total;
+  $('barra').style.width = (feitas / J.total * 100) + '%';
+  $('carta-tipo').textContent = !ehVerdade ? 'Desafio' : carta.so ? 'Verdade' : 'Verdade · os dois respondem';
+  $('carta-tipo').classList.toggle('desafio', !ehVerdade);
+  $('carta-texto').textContent = carta.t;
+  [0, 1].forEach(i => { $('ficha' + i).textContent = J.nomes[i]; $('ficha' + i).className = 'ficha'; });
+  $('carta').classList.remove('entra'); void $('carta').offsetWidth; $('carta').classList.add('entra');
+  mostrarEstado('st-carta');
+  const tempo = !ehVerdade && /(\d+) (minuto|segundo)/.exec(carta.t);
+  prepararTimer(tempo ? tempo[1] * (tempo[2] === 'minuto' ? 60 : 1) : 0);
+
+  const k = carta.so, escolhido = k ? indice(k) : rand(2);
+  const fim = () => {
+    bip(784, .16); bip(1175, .3, .13); vibra([50, 40, 140]);
+    [0, 1].forEach(i => $('ficha' + i).className = 'ficha' + (i === escolhido ? ' vence' : ''));
+    $('sorteio-rotulo').textContent = carta.so ? (carta.so === 'M' ? 'Carta dela' : 'Carta dele') : ehVerdade ? 'Responde primeiro' : 'Quem cumpre';
+    $('btn-proxima').disabled = false;
+  };
+  if (carta.so) return fim();
+
+  $('btn-proxima').disabled = true;
+  $('sorteio-rotulo').textContent = 'Sorteando…';
+  const passos = 12; let i = 0; // mesma duração para todo sorteio
+  (function tic() {
+    if (rodada !== J.rodada) return; // a carta mudou no meio do sorteio
+    if (i >= passos) return fim();
+    bip(440, .04); vibra(12);
+    [0, 1].forEach(k => $('ficha' + k).className = 'ficha' + (k === i % 2 ? ' acesa' : ''));
+    i++;
+    setTimeout(tic, 70 + i * 12);
+  })();
+}
+
+// Aviso entre níveis (e tela final depois do último)
+function avisoDeNivel() {
+  const ultimo = J.nivel === NIVEIS.length - 1, prox = NIVEIS[J.nivel + 1];
+  if (!ultimo) document.body.dataset.nivel = J.nivel + 1; // já pinta a tela com a cor do próximo nível
+  $('aviso-emoji').textContent = ultimo ? '💋' : '🔥'.repeat(J.nivel + 2);
+  $('aviso-rotulo').textContent = ultimo ? 'Fim de jogo' : NIVEIS[J.nivel].nome + ' concluído · subindo de nível';
+  $('aviso-titulo').textContent = ultimo ? 'Acabou o baralho' : prox.nome;
+  $('aviso-texto').textContent = ultimo ? 'O resto da noite é com vocês.' : prox.aviso;
+  $('btn-aviso').textContent = ultimo ? 'Jogar de novo' : 'Entrar no ' + prox.nome;
+  mostrarEstado('st-aviso');
+}
+
+function voltarAoInicio() { prepararTimer(0); J.rodada++; document.body.dataset.nivel = 0; mostrarTela('tela-inicio'); }
+
+/* ============ EVENTOS ============ */
+document.querySelectorAll('.seg[data-jogador] button').forEach(b => b.addEventListener('click', () => {
+  const seg = b.parentElement;
+  seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  J.sexo[+seg.dataset.jogador] = b.dataset.sexo;
+}));
+
+NIVEIS.forEach((n, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = n.nome; b.setAttribute('aria-pressed', i === 0);
+  b.addEventListener('click', () => {
+    J.nivelInicial = i;
+    $('seg-nivel').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  $('seg-nivel').appendChild(b);
+});
+
+$('btn-comecar').addEventListener('click', () => {
+  [0, 1].forEach(i => J.nomes[i] = $('nome' + i).value.trim() || 'Jogador ' + (i + 1));
+  mostrarTela('tela-jogo');
+  iniciarNivel(J.nivelInicial);
+});
+$('btn-proxima').addEventListener('click', proximaCarta);
+$('btn-pular').addEventListener('click', proximaCarta);
+$('btn-timer').addEventListener('click', alternarTimer);
+$('btn-aviso').addEventListener('click', () => J.nivel < NIVEIS.length - 1 ? iniciarNivel(J.nivel + 1) : voltarAoInicio());
+$('btn-sair').addEventListener('click', () => { if (confirm('Sair do jogo e voltar para a tela inicial?')) voltarAoInicio(); });
+</script>
+</body>
+</html>
