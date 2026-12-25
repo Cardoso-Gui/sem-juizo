@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#0d0710">
 <title>Sem Juízo</title>
 <style>
-  :root { --c1:#ffb86b; --c2:#ff5f8f; --bg:#0d0710; --grad:linear-gradient(120deg, var(--c1), var(--c2)); }
+  :root { --c1:#ffb86b; --c2:#ff5f8f; --bg:#0d0710; }
   body[data-nivel="1"] { --c1:#ff9a3d; --c2:#ff2e63; }
   body[data-nivel="2"] { --c1:#ff5a1f; --c2:#d4002a; }
   * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
   html, body { height:100%; }
-  body { font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:#fdf3ee; background:var(--bg); overflow-x:hidden; }
+  body { --grad:linear-gradient(120deg, var(--c1), var(--c2)); font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:#fdf3ee; background:var(--bg); overflow-x:hidden; }
 
   /* fundo: duas luzes desfocadas na cor do nível */
   .luz { position:fixed; width:70vmax; height:70vmax; border-radius:50%; filter:blur(90px); opacity:.34; pointer-events:none; z-index:0; transition:background .8s; }
@@ -56,17 +56,21 @@
   .barra i { display:block; height:100%; width:0; background:var(--grad); border-radius:99px; transition:width .4s ease; }
 
   .palco { flex:1; display:flex; flex-direction:column; justify-content:center; gap:18px; }
+  #st-carta { flex:1; display:flex; flex-direction:column; }
+  .rodape { margin-top:auto; padding-top:18px; }
 
   /* carta com borda em degradê */
   .carta { position:relative; border-radius:28px; padding:28px 22px 22px; text-align:center;
            background:linear-gradient(170deg, rgba(40,18,30,.92), rgba(18,8,16,.94)) padding-box, linear-gradient(150deg, var(--c1), transparent 40%, transparent 60%, var(--c2)) border-box;
-           border:1.5px solid transparent; box-shadow:0 24px 60px -18px var(--c2), 0 2px 0 rgba(255,255,255,.04) inset; min-height:300px; display:flex; flex-direction:column; }
+           border:1.5px solid transparent; box-shadow:0 24px 60px -18px var(--c2), 0 2px 0 rgba(255,255,255,.04) inset; min-height:300px; max-height:620px; flex:1; margin:auto 0; display:flex; flex-direction:column; }
+  /* 4. desafio: borda inteira em degradê, fundo tingido e brilho mais forte */
+  .carta.desafio { background:linear-gradient(170deg, color-mix(in srgb, var(--c2) 26%, #1a0a12), rgba(18,8,16,.96)) padding-box, var(--grad) border-box; border-width:2.5px; box-shadow:0 26px 70px -14px var(--c2), 0 0 0 6px color-mix(in srgb, var(--c2) 14%, transparent); }
   .carta.entra { animation:entra .45s cubic-bezier(.2,.9,.3,1.2); }
   @keyframes entra { from { opacity:0; transform:translateY(26px) rotate(-2deg) scale(.94); } to { opacity:1; transform:none; } }
   .tipo { align-self:center; font-size:.7rem; font-weight:800; letter-spacing:.2em; text-transform:uppercase; padding:7px 14px; border-radius:999px;
           color:var(--c1); background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); }
   .tipo.desafio { color:#1b0509; background:var(--grad); border-color:transparent; }
-  .texto { flex:1; display:flex; align-items:center; justify-content:center; font-size:clamp(1.3rem, 5.6vw, 1.6rem); font-weight:650; line-height:1.32; letter-spacing:-.01em; padding:22px 2px; text-wrap:balance; }
+  .texto { flex:1; display:flex; align-items:center; justify-content:center; font-size:clamp(1.45rem, 6.4vw, 1.9rem); font-weight:650; line-height:1.32; letter-spacing:-.01em; padding:22px 2px; text-wrap:balance; }
 
   .sorteio { border-top:1px solid rgba(255,255,255,.1); padding-top:14px; }
   .fichas { display:flex; gap:8px; margin-top:10px; }
@@ -149,8 +153,10 @@
           <div class="fichas"><div class="ficha" id="ficha0"></div><div class="ficha" id="ficha1"></div></div>
         </div>
       </div>
-      <button class="btn" id="btn-proxima" style="margin-top:20px">Próxima carta</button>
-      <button class="pular" id="btn-pular">Pular esta carta</button>
+      <div class="rodape">
+        <button class="btn" id="btn-proxima">Próxima carta</button>
+        <button class="pular" id="btn-pular">Pular esta carta</button>
+      </div>
     </div>
 
     <!-- aviso de troca de nível / fim de jogo -->
@@ -391,7 +397,8 @@ function proximaCarta() {
   const feitas = J.total - J.baralho.length, ehVerdade = carta.tipo === 'verdade';
   $('resta').textContent = feitas + ' / ' + J.total;
   $('barra').style.width = (feitas / J.total * 100) + '%';
-  $('carta-tipo').textContent = !ehVerdade ? 'Desafio' : carta.so ? 'Verdade' : 'Verdade · os dois respondem';
+  $('carta-tipo').textContent = !ehVerdade ? '🔥 Desafio' : carta.so ? '💬 Verdade' : '💬 Verdade · os dois respondem';
+  $('carta').classList.toggle('desafio', !ehVerdade);
   $('carta-tipo').classList.toggle('desafio', !ehVerdade);
   $('carta-texto').textContent = carta.t;
   [0, 1].forEach(i => { $('ficha' + i).textContent = J.nomes[i]; $('ficha' + i).className = 'ficha'; });
