@@ -170,6 +170,7 @@
 /* ============ CONTEÚDO ============
    Carta = texto simples, ou objeto { t: texto, ... } com marcações:
    g: 1        -> grupo de tema: cartas do mesmo grupo não saem seguidas
+   f: 1        -> carta fixa: entra em toda partida
    so: 'H'/'M' -> carta exclusiva: só o homem (H) ou só a mulher (M) cumpre
    Desafio com "X minuto(s)" ou "X segundos" no texto ganha cronômetro na carta.
    Cada partida sorteia POR_PARTIDA cartas de cada lista. */
@@ -209,8 +210,7 @@ const NIVEIS = [
       'Qual foi a nossa melhor noite até hoje, e o que a tornou tão boa?',
       'Qual fantasia você tem comigo e ainda não teve coragem de contar?',
       'O que eu faço na cama que te deixa completamente sem controle?',
-      { t: 'Você já fez sexo a três?', g: 1 },
-      { t: 'O que você acha sobre sexo a três?', g: 1 },
+      { t: 'Você já fez ou faria sexo a três?', g: 1, f: 1 },
       'Em que lugar fora do quarto você mais tem vontade de fazer comigo?',
       'Você prefere devagar e provocante ou intenso e sem aviso?',
       'Qual peça de roupa (ou a falta dela) você mais gostaria de me ver usando?',
@@ -303,6 +303,12 @@ function montarBaralho(cartas) {
   return out;
 }
 
+// Cartas da partida: as fixas mais um sorteio do resto.
+function sortear(lista) {
+  const fixas = lista.filter(c => c.f);
+  return fixas.concat(embaralhar(lista.filter(c => !c.f)).slice(0, POR_PARTIDA - fixas.length));
+}
+
 function indice(k) {
   const idx = [0, 1].filter(i => J.sexo[i] === k);
   return idx.length === 1 ? idx[0] : rand(2);
@@ -367,8 +373,8 @@ function iniciarNivel(n) {
   J.nivel = n;
   // verdades e desafios no mesmo baralho, misturados
   J.baralho = montarBaralho([
-    ...embaralhar(nv.verdades).slice(0, POR_PARTIDA).map(c => ({ tipo: 'verdade', t: c.t || c, g: c.g, so: c.so })),
-    ...embaralhar(nv.desafios).slice(0, POR_PARTIDA).map(c => ({ tipo: 'desafio', t: c.t || c, g: c.g, so: c.so }))
+    ...sortear(nv.verdades).map(c => ({ tipo: 'verdade', t: c.t || c, g: c.g, so: c.so })),
+    ...sortear(nv.desafios).map(c => ({ tipo: 'desafio', t: c.t || c, g: c.g, so: c.so }))
   ]);
   J.total = J.baralho.length;
   document.body.dataset.nivel = n;
