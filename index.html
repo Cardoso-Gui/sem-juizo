@@ -92,6 +92,13 @@
   .aviso-nivel .grande { font-size:clamp(2.6rem, 13vw, 3.4rem); font-weight:900; letter-spacing:-.04em; line-height:1; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .aviso-nivel p { opacity:.75; max-width:30ch; line-height:1.45; margin-bottom:12px; }
 
+  details.vidro { gap:0; }
+  details summary { cursor:pointer; font-weight:700; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+  details summary::-webkit-details-marker { display:none; }
+  details summary::after { content:'+'; font-size:1.3rem; font-weight:400; color:var(--c1); }
+  details[open] summary::after { content:'–'; }
+  details ul { list-style:none; margin-top:12px; display:flex; flex-direction:column; gap:10px; font-size:.93rem; line-height:1.4; opacity:.9; }
+  details li b { color:var(--c1); }
   .oculto { display:none !important; }
   @media (prefers-reduced-motion: reduce) { .luz, .aviso-nivel .emoji, .carta.entra, .aviso-nivel { animation:none; } }
 </style>
@@ -126,6 +133,19 @@
     <span class="rotulo">Começar em</span>
     <div class="seg" id="seg-nivel"></div>
   </div>
+
+  <details class="vidro">
+    <summary>Como jogar</summary>
+    <ul>
+      <li><b>Três níveis.</b> Esquenta, Chama e Incêndio, cada um mais quente. O jogo só sobe de nível quando as cartas do atual acabam.</li>
+      <li><b>Verdade:</b> os dois respondem. O sorteio define quem responde primeiro.</li>
+      <li><b>Desafio</b> (só no Incêndio): apenas o sorteado cumpre. Nos desafios com tempo, a carta traz um cronômetro.</li>
+      <li><b>Carta dele / carta dela:</b> algumas cartas já vêm com dono certo, sem sorteio.</li>
+      <li><b>Sorteio:</b> é aleatório, feito na hora a cada carta.</li>
+      <li><b>Cartas novas a cada partida:</b> o jogo sorteia 10 de cada baralho, então nenhuma noite é igual à outra.</li>
+      <li><b>Não quer?</b> Toque em "Pular esta carta" e segue o jogo.</li>
+    </ul>
+  </details>
 
   <button class="btn" id="btn-comecar" style="margin-top:auto">Começar 🔥</button>
 </main>
