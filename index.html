@@ -248,6 +248,7 @@
    Carta = texto simples, ou objeto { t: texto, ... } com marcações:
    g: 1        -> grupo de tema: cartas do mesmo grupo não saem seguidas
    f: 1        -> carta fixa: entra em toda partida, mesmo com o rodízio das outras
+   x: 1        -> cartas-irmãs: toda partida traz uma delas, nunca as duas (elas se revezam)
    so: 'H'/'M' -> carta exclusiva: só o homem (H) ou só a mulher (M) cumpre
    Desafio com "X minuto(s)" ou "X segundos" no texto ganha cronômetro na carta.
    Cada partida sorteia POR_PARTIDA cartas de cada lista. */
@@ -317,7 +318,7 @@ const NIVEIS = [
       'Qual foi a melhor noite a dois até hoje, e o que a tornou tão boa?',
       'Qual fantasia você tem e ainda não teve coragem de contar?',
       'O que te deixa completamente sem controle na cama?',
-      { t: 'Você já fez ou faria sexo a três?', g: 1, f: 1 },
+      { t: 'Você já fez ou faria sexo a três?', g: 1, x: 1 },
       'Em que lugar fora do quarto você mais tem vontade de transar?',
       'Você prefere devagar e provocante ou intenso e sem aviso?',
       'Qual peça de roupa (ou a falta dela) você mais gostaria de ver no outro?',
@@ -406,7 +407,15 @@ const NIVEIS = [
       'Você toparia transar na praia, de noite?',
       'Qual parte do sexo você queria que durasse o dobro?',
       'Você toparia sexo oral no carro?',
-      'O que você nunca fez na cama e quer fazer ainda este ano?'
+      'O que você nunca fez na cama e quer fazer ainda este ano?',
+      { t: 'Você toparia sexo a três com mais uma mulher ou com mais um homem?', g: 1, x: 1 },
+      'Você toparia transar com alguém assistindo?',
+      'Você toparia engolir?',
+      'Você toparia garganta profunda?',
+      'Você toparia dupla penetração com um brinquedo?',
+      'Você toparia sexo sem beijo, só no instinto?',
+      'Qual é o seu limite na cama: o que você não faria de jeito nenhum?',
+      'Você beijaria outra pessoa na frente do outro?'
     ],
     desafios: [
       'Dê uma mordida de leve na parte íntima do outro jogador.',
@@ -466,7 +475,7 @@ function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(M)); } catc
 // Cartas da partida: as fixas sempre entram; o resto é sorteado entre as que ainda não saíram.
 // Quando o baralho inteiro já passou, o rodízio recomeça.
 function sortear(lista, chave) {
-  const txt = c => c.t || c, fixas = lista.filter(c => c.f), resto = lista.filter(c => !c.f);
+  const txt = c => c.t || c, fixas = lista.filter(c => c.f || (c.x && c.t === M.x)), resto = lista.filter(c => !c.f && !c.x);
   const n = Math.min(POR_PARTIDA - fixas.length, resto.length);
   let vistas = M.vistas[chave] || [];
   let escolhidas = embaralhar(resto.filter(c => !vistas.includes(txt(c)))).slice(0, n);
@@ -662,6 +671,9 @@ NIVEIS.forEach((n, i) => {
 });
 
 $('btn-comecar').addEventListener('click', () => {
+  // escolhe qual das cartas-irmãs entra nesta partida, revezando a cada jogo
+  const irmas = NIVEIS.slice(J.nivelInicial).flatMap(n => n.verdades.concat(n.desafios)).filter(c => c.x);
+  M.xi = (M.xi || 0) + 1; M.x = irmas.length ? irmas[M.xi % irmas.length].t : null;
   entrarNoJogo();
   anunciar(J.nivelInicial, 'Nível ' + (J.nivelInicial + 1) + ' de ' + NIVEIS.length);
 });
