@@ -109,7 +109,7 @@
   .tipo { align-self:center; white-space:nowrap; font-size:.68rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; padding:7px 14px; border-radius:999px;
           color:var(--c1); background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); }
   .tipo.desafio { color:var(--tinta); background:var(--grad); border-color:transparent; }
-  .texto { flex:1; display:flex; align-items:center; justify-content:center; font-size:clamp(1.45rem, 6.4vw, 1.9rem); font-weight:650; line-height:1.32; letter-spacing:-.01em; padding:22px 2px; text-wrap:balance; min-height:0; }
+  .texto { flex:1; display:flex; align-items:center; justify-content:center; font-size:clamp(1.45rem, 6.4vw, 1.9rem); font-weight:650; line-height:1.32; letter-spacing:-.01em; padding:22px 2px; text-wrap:balance; min-height:0; white-space:pre-line; }
   .texto.longa { font-size:clamp(1.15rem, 5vw, 1.45rem); }
 
   .sorteio { border-top:1px solid rgba(255,255,255,.1); padding-top:14px; }
@@ -248,7 +248,7 @@
    Carta = texto simples, ou objeto { t: texto, ... } com marcações:
    g: 1        -> grupo de tema: cartas do mesmo grupo não saem seguidas
    f: 1        -> carta fixa: entra em toda partida, mesmo com o rodízio das outras
-   ps: {M, H}  -> carta bônus: o desafio só aparece depois do sorteio, conforme quem foi sorteado (M mulher, H homem)
+   dois: 1     -> carta bônus: traz um desafio para cada um e os dois cumprem, sem sorteio
    x: 1        -> cartas-irmãs: toda partida traz uma delas, nunca as duas (elas se revezam)
    so: 'H'/'M' -> carta exclusiva: só o homem (H) ou só a mulher (M) cumpre
    Desafio com "X minuto(s)" ou "X segundos" no texto ganha cronômetro na carta.
@@ -474,7 +474,7 @@ const NIVEIS = [
       'Deixe o outro esfregar a parte íntima em você por 1 minuto.',
       'Lamba a parte íntima do outro de baixo para cima, bem devagar, três vezes.',
       'Fique por baixo e deixe o outro fazer o que quiser por 1 minuto.',
-      { t: 'Carta bônus: o sorteio decide o desafio.', ps: { M: 'Chupe o testículo dele por 1 minuto.', H: 'Mordisque de leve o clitóris dela por 1 minuto.' } }
+      { t: 'Mulher: chupe o testículo dele por 1 minuto.\n\nHomem: mordisque de leve o clitóris dela por 1 minuto.', dois: 1 }
     ]
   }
 ];
@@ -605,7 +605,7 @@ function iniciarNivel(n) {
   // verdades e desafios no mesmo baralho, misturados
   J.baralho = montarBaralho([
     ...sortear(nv.verdades, n + 'v').map(c => ({ tipo: 'verdade', t: c.t || c, g: c.g, so: c.so })),
-    ...sortear(nv.desafios, n + 'd').map(c => ({ tipo: 'desafio', t: c.t || c, g: c.g, so: c.so, ps: c.ps }))
+    ...sortear(nv.desafios, n + 'd').map(c => ({ tipo: 'desafio', t: c.t || c, g: c.g, so: c.so, dois: c.dois }))
   ]);
   J.total = J.baralho.length;
   proximaCarta();
@@ -635,17 +635,17 @@ function proximaCarta() {
   });
   $('carta').classList.remove('entra'); void $('carta').offsetWidth; $('carta').classList.add('entra');
   mostrarEstado('st-carta');
-  escrever(carta.ps ? '🎁 ' + carta.t : carta.t);
+  escrever(carta.t);
+  if (carta.dois) $('carta-tipo').textContent = '🎁 Desafio bônus';
 
   const k = carta.so, escolhido = k ? indice(k) : rand(2);
   const fim = () => {
     bip(784, .16); bip(1175, .3, .13); vibra([50, 40, 140]);
-    if (carta.ps) escrever(carta.ps[J.sexo[escolhido]]); // bônus: revela o desafio de quem foi sorteado
-    [0, 1].forEach(i => $('ficha' + i).className = 'ficha' + (i === escolhido ? ' vence' : ''));
-    $('sorteio-rotulo').textContent = carta.so ? (carta.so === 'M' ? 'Carta dela' : 'Carta dele') : ehVerdade ? 'Quem responde' : 'Quem cumpre';
+    [0, 1].forEach(i => $('ficha' + i).className = 'ficha' + (carta.dois || i === escolhido ? ' vence' : ''));
+    $('sorteio-rotulo').textContent = carta.dois ? 'Os dois cumprem' : carta.so ? (carta.so === 'M' ? 'Carta dela' : 'Carta dele') : ehVerdade ? 'Quem responde' : 'Quem cumpre';
     $('btn-proxima').disabled = false;
   };
-  if (carta.so) return fim();
+  if (carta.so || carta.dois) return fim();
 
   $('btn-proxima').disabled = true;
   $('sorteio-rotulo').textContent = 'Sorteando…';
