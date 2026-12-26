@@ -95,7 +95,7 @@
 
   /* carta com borda em degradê */
   .carta { position:relative; border-radius:28px; padding:28px 22px 22px; text-align:center;
-           background:linear-gradient(170deg, rgba(40,18,30,.92), rgba(18,8,16,.94)) padding-box, linear-gradient(150deg, var(--c1), transparent 40%, transparent 60%, var(--c2)) border-box;
+           background:linear-gradient(170deg, rgb(40,18,30), rgb(18,8,16)) padding-box, linear-gradient(150deg, var(--c1), transparent 40%, transparent 60%, var(--c2)) border-box;
            border:1.5px solid transparent; box-shadow:0 24px 60px -18px var(--c2), 0 2px 0 rgba(255,255,255,.04) inset; height:100%; display:flex; flex-direction:column;
            transform-style:preserve-3d; touch-action:pan-y; -webkit-user-select:none; user-select:none; cursor:grab; }
   .frente { flex:1; min-height:0; display:flex; flex-direction:column; -webkit-backface-visibility:hidden; backface-visibility:hidden; }
@@ -110,11 +110,12 @@
   svg { display:block; }
   .simbolo { fill:none; stroke:currentColor; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; }
   /* o monte: as cartas que ainda faltam aparecem empilhadas atrás da carta da vez */
-  .monte { position:relative; height:clamp(440px, 64dvh, 600px); flex:none; margin:auto 0 14px; perspective:1400px; }
-  .pilha i { position:absolute; inset:0; border-radius:28px; transition:transform .35s ease, opacity .35s; }
-  .pilha i:nth-child(1) { transform:translateY(8px) scale(.97); }
-  .pilha i:nth-child(2) { transform:translateY(16px) scale(.94); opacity:.75; }
-  .pilha i:nth-child(3) { transform:translateY(24px) scale(.91); opacity:.5; }
+  .monte { position:relative; height:clamp(440px, 64dvh, 600px); flex:none; margin:auto 0 32px; perspective:1400px; }
+  .pilha i { position:absolute; inset:0; border-radius:28px; transform-origin:50% 100%; transition:transform .35s ease, opacity .35s; }
+  .pilha i:nth-child(1) { transform:translateY(9px) scale(.95); z-index:3; }
+  .pilha i:nth-child(2) { transform:translateY(18px) scale(.9); opacity:.75; z-index:2; }
+  .pilha i:nth-child(3) { transform:translateY(27px) scale(.85); opacity:.5; z-index:1; }
+  .pilha { position:absolute; inset:0; z-index:0; }
   .pilha[data-n="0"] i, .pilha[data-n="1"] i:nth-child(n+2), .pilha[data-n="2"] i:nth-child(3) { opacity:0; transform:translateY(0) scale(.97); }
   .carta.entra { animation:vira .6s cubic-bezier(.3,.7,.3,1); }
   @keyframes vira { from { transform:rotateY(180deg) scale(.9); } to { transform:none; } }
