@@ -249,6 +249,7 @@
    g: 1        -> grupo de tema: cartas do mesmo grupo não saem seguidas
    f: 1        -> carta fixa: entra em toda partida, mesmo com o rodízio das outras
    dois: 1     -> carta bônus: mostra um desafio para cada um; o sorteio decide quem cumpre o seu
+   p: 1        -> prioridade: é a primeira a entrar entre as que ainda não saíram no rodízio
    x: 1        -> cartas-irmãs: toda partida traz uma delas, nunca as duas (elas se revezam)
    so: 'H'/'M' -> carta exclusiva: só o homem (H) ou só a mulher (M) cumpre
    Desafio com "X minuto(s)" ou "X segundos" no texto ganha cronômetro na carta.
@@ -474,7 +475,7 @@ const NIVEIS = [
       'Deixe o outro esfregar a parte íntima em você por 1 minuto.',
       'Lamba a parte íntima do outro de baixo para cima, bem devagar, três vezes.',
       { t: 'Mulher: chupe o testículo dele por 1 minuto.\n\nHomem: mordisque de leve o clitóris dela por 1 minuto.', dois: 1 },
-      { t: 'Mulher: na próxima vez que saírem, vá de saia ou vestido e sem calcinha.\n\nHomem: na próxima vez que saírem, vá sem cueca.', dois: 1, g: 1 }
+      { t: 'Mulher: na próxima vez que saírem, vá de saia ou vestido e sem calcinha.\n\nHomem: na próxima vez que saírem, vá sem cueca.', dois: 1, g: 1, p: 1 }
     ]
   }
 ];
@@ -515,10 +516,11 @@ function sortear(lista, chave) {
   const txt = c => c.t || c, fixas = lista.filter(c => c.f || (c.x && c.t === M.x)), resto = lista.filter(c => !c.f && !c.x);
   const n = Math.min(POR_PARTIDA - fixas.length, resto.length);
   let vistas = M.vistas[chave] || [];
-  let escolhidas = embaralhar(resto.filter(c => !vistas.includes(txt(c)))).slice(0, n);
+  const prio = lista => embaralhar(lista).sort((a, b) => (b.p || 0) - (a.p || 0)); // sorteia, com as de prioridade na frente
+  let escolhidas = prio(resto.filter(c => !vistas.includes(txt(c)))).slice(0, n);
   if (escolhidas.length < n) {
     vistas = [];
-    escolhidas = escolhidas.concat(embaralhar(resto.filter(c => !escolhidas.includes(c))).slice(0, n - escolhidas.length));
+    escolhidas = escolhidas.concat(prio(resto.filter(c => !escolhidas.includes(c))).slice(0, n - escolhidas.length));
   }
   M.vistas[chave] = vistas.concat(escolhidas.map(txt));
   return fixas.concat(escolhidas);
