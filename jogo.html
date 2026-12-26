@@ -752,9 +752,6 @@ function resumo(mostrar) {
     det.textContent = 'encarou ' + J.stats.fez[i] + (J.stats.fez[i] === 1 ? ' carta' : ' cartas') + ' · pulou ' + J.stats.pulou[i];
     txt.append(nome, det); linha.append(bola, txt); r.append(linha);
   });
-  const d = document.createElement('div'); d.className = 'destaque';
-  d.textContent = total(0) === total(1) ? 'O sorteio dividiu a noite por igual.' : 'Quem mais caiu no sorteio: ' + J.nomes[total(0) > total(1) ? 0 : 1] + '.';
-  r.append(d);
 }
 function avisoDeNivel() {
   const prox = J.nivel + 1;
