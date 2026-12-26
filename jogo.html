@@ -247,7 +247,7 @@
    Carta = texto simples, ou objeto { t: texto, ... } com marcações:
    g: 1        -> grupo de tema: cartas do mesmo grupo não saem seguidas
    f: 1        -> carta fixa: entra em toda partida, mesmo com o rodízio das outras
-   dois: 1     -> carta bônus: traz um desafio para cada um e os dois cumprem, sem sorteio
+   dois: 1     -> carta bônus: mostra um desafio para cada um; o sorteio decide quem cumpre o seu
    x: 1        -> cartas-irmãs: toda partida traz uma delas, nunca as duas (elas se revezam)
    so: 'H'/'M' -> carta exclusiva: só o homem (H) ou só a mulher (M) cumpre
    Desafio com "X minuto(s)" ou "X segundos" no texto ganha cronômetro na carta.
@@ -640,11 +640,11 @@ function proximaCarta() {
   const k = carta.so || (carta.g && 'M'), escolhido = k ? indice(k) : rand(2);
   const fim = () => {
     bip(784, .16); bip(1175, .3, .13); vibra([50, 40, 140]);
-    [0, 1].forEach(i => $('ficha' + i).className = 'ficha' + (carta.dois || i === escolhido ? ' vence' : ''));
-    $('sorteio-rotulo').textContent = carta.dois ? 'Os dois cumprem' : carta.so ? (carta.so === 'M' ? 'Carta dela' : 'Carta dele') : ehVerdade ? 'Quem responde' : 'Quem cumpre';
+    [0, 1].forEach(i => $('ficha' + i).className = 'ficha' + (i === escolhido ? ' vence' : ''));
+    $('sorteio-rotulo').textContent = carta.so ? (carta.so === 'M' ? 'Carta dela' : 'Carta dele') : ehVerdade ? 'Quem responde' : 'Quem cumpre';
     $('btn-proxima').disabled = false;
   };
-  if (carta.so || carta.dois) return fim();
+  if (carta.so) return fim();
 
   $('btn-proxima').disabled = true;
   $('sorteio-rotulo').textContent = 'Sorteando…';
