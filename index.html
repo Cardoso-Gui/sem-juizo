@@ -111,7 +111,7 @@
   .simbolo { fill:none; stroke:currentColor; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; }
   /* o monte: as cartas que ainda faltam aparecem empilhadas atrás da carta da vez */
   .monte { position:relative; flex:1 1 auto; min-height:280px; max-height:600px; margin:auto 0 32px; perspective:1400px; }
-  #tela-jogo.ativa { height:100vh; height:100dvh; }
+  #tela-jogo.ativa, #tela-inicio.ativa { height:100vh; height:100dvh; }
   .pilha i { position:absolute; inset:0; border-radius:28px; transform-origin:50% 100%; transition:transform .35s ease, opacity .35s; }
   .pilha i:nth-child(1) { transform:translateY(9px) scale(.95); z-index:3; }
   .pilha i:nth-child(2) { transform:translateY(18px) scale(.9); opacity:.75; z-index:2; }
@@ -127,20 +127,31 @@
   .texto { flex:1; display:flex; align-items:center; justify-content:center; font-size:clamp(1.45rem, 6.4vw, 1.9rem); font-weight:650; line-height:1.32; letter-spacing:-.01em; padding:22px 2px; text-wrap:balance; min-height:0; white-space:pre-line; }
   .texto.longa { font-size:clamp(1.15rem, 5vw, 1.45rem); }
 
-  .sorteio { border-top:1px solid rgba(255,255,255,.1); padding-top:14px; }
-  .fichas { display:flex; justify-content:center; gap:26px; margin-top:18px; }
-  .ficha { width:112px; display:flex; flex-direction:column; align-items:center; gap:12px; opacity:.4; transition:opacity .12s; }
-  .nomej { max-width:100%; font-size:.85rem; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .ficha.acesa { opacity:1; }
-  .ficha.acesa .bola { background:rgba(255,255,255,.24); box-shadow:0 0 0 6px rgba(255,255,255,.08), 0 0 28px rgba(255,255,255,.3); }
-  .ficha.vence { opacity:1; }
-  .ficha.vence .bola { background:var(--grad); color:var(--tinta); border-color:transparent; transform:scale(1.12); box-shadow:0 0 0 5px color-mix(in srgb, var(--c2) 25%, transparent), 0 10px 28px -4px var(--c2); }
 
+  /* sorteio: a roleta passa pelos nomes e para em quem saiu (o mesmo modelo nos três jogos) */
+  .vez { border-top:1px solid rgba(255,255,255,.1); padding-top:16px; display:flex; align-items:center; justify-content:center; gap:14px; text-align:left; }
+  .vez .bola { width:60px; height:60px; font-size:1.5rem; background:var(--grad); color:var(--tinta); border-color:transparent; box-shadow:0 10px 28px -6px var(--c2); }
+  .vez b { display:block; font-size:1.3rem; line-height:1.15; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .vez .bola, .vez b { opacity:.45; transition:opacity .15s, transform .25s cubic-bezier(.2,.9,.3,1.6); }
+  .vez.saiu .bola, .vez.saiu b { opacity:1; }
+  .vez.saiu .bola { transform:scale(1.12); }
+  /* rodapé da carta: dois botões lado a lado, o secundário à esquerda */
+  .dupla { display:grid; grid-template-columns:1fr 1.25fr; gap:10px; }
+  .dupla .btn.oculto + .btn { grid-column:1 / -1; }
+  .btn.sec:disabled { opacity:.35; }
+  /* tela inicial sem rolagem: nível de partida sempre à vista e "Como jogar" numa folha por cima */
+  #seg-nivel button { font-size:.82rem; padding:10px 4px; line-height:1.15; display:flex; align-items:center; justify-content:center; gap:5px; }
+  #seg-nivel svg { width:13px; height:13px; flex:none; }
+  .elo { align-self:center; background:none; border:0; color:#fdf3ee; opacity:.75; font:inherit; font-size:.9rem; text-decoration:underline; text-underline-offset:3px; padding:6px 10px; cursor:pointer; }
+  .folha { position:fixed; inset:0; z-index:5; display:grid; place-items:center; padding:18px; background:rgba(5,3,8,.74); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  .folha .vidro { width:100%; max-width:420px; max-height:100%; overflow:auto; background:color-mix(in srgb, var(--bg) 90%, #fff); gap:14px; padding:20px; }
+  .folha h2 { font-family:'Fraunces', Georgia, serif; font-weight:600; font-size:1.5rem; color:var(--c1); }
+  .folha ul { list-style:none; display:flex; flex-direction:column; gap:10px; font-size:.93rem; line-height:1.4; opacity:.92; }
+  .folha li b { color:var(--c1); }
   .timer { display:flex; align-items:center; justify-content:center; gap:12px; margin:-6px 0 18px; }
   .timer span { font-size:1.9rem; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.02em; min-width:3.2ch; }
   .timer.fim span { color:var(--c1); animation:pulsa .6s ease-in-out 4; }
   .timer button { padding:10px 20px; border-radius:999px; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.08); color:#fdf3ee; font:700 .9rem inherit; font-family:inherit; cursor:pointer; }
-  .pular { background:none; border:0; color:#fdf3ee; opacity:.6; font-size:.9rem; font-family:inherit; text-decoration:underline; text-underline-offset:3px; padding:14px; margin:4px auto 0; display:block; cursor:pointer; }
 
   /* aviso de troca de nível */
   /* troca de nível: a cor do nível toma a tela e o nome cresce */
@@ -167,13 +178,6 @@
   .resumo small { opacity:.7; font-size:.86rem; }
   .resumo .destaque { font-size:.9rem; opacity:.85; }
 
-  details.vidro { gap:0; }
-  details summary { cursor:pointer; font-weight:700; list-style:none; display:flex; justify-content:space-between; align-items:center; }
-  details summary::-webkit-details-marker { display:none; }
-  details summary::after { content:'+'; font-size:1.3rem; font-weight:400; color:var(--c1); }
-  details[open] summary::after { content:'–'; }
-  details ul { list-style:none; margin-top:12px; display:flex; flex-direction:column; gap:10px; font-size:.93rem; line-height:1.4; opacity:.9; }
-  details li b { color:var(--c1); }
   /* janela baixa (celular pequeno ou navegador do computador): tudo encolhe um pouco para caber sem rolar */
   @media (max-height:760px) {
     .tela { gap:10px; padding-top:max(14px, env(safe-area-inset-top)); padding-bottom:max(14px, env(safe-area-inset-bottom)); }
@@ -183,10 +187,20 @@
     .texto.longa { font-size:clamp(1.02rem, 4.5vw, 1.25rem); }
     .timer { margin:-4px 0 10px; }
     .rodape { padding-top:10px; }
+    h1 { margin-top:2px; font-size:clamp(2rem, 9.5vw, 2.7rem); }
+    .sub { font-size:.84rem; margin-bottom:0; }
+    .vidro { padding:12px; gap:8px; border-radius:18px; }
+    .jog { padding:12px 10px 10px; } .jog .bola { width:46px; height:46px; font-size:1.2rem; }
+    input[type=text], .jog input[type=text] { padding:10px 12px; }
+    .aviso-nivel { gap:8px; }
+    .aviso-nivel .emblema { min-height:44px; } .aviso-nivel .emblema svg, .aviso-nivel .emblema svg:nth-child(2) { width:40px; height:40px; }
+    .aviso-nivel .grande { font-size:clamp(2.1rem, 10.5vw, 3rem); }
+    .aviso-nivel p { font-size:.9rem; margin-bottom:4px; }
+    .resumo { gap:6px; margin:0 0 4px; } .resumo .linha { padding:6px 10px; } .resumo .bola { width:32px; height:32px; font-size:.9rem; }
     .btn { padding:15px; }
-    .pular { padding:8px; margin-top:2px; }
-    .ficha { gap:8px; } .fichas { margin-top:12px; }
-    .bola { width:46px; height:46px; font-size:1.1rem; }
+    .vez { padding-top:10px; }
+    .vez .bola { width:46px; height:46px; font-size:1.15rem; }
+    .vez b { font-size:1.12rem; }
   }
   /* tela inicial: os botões ficam sempre à mão, presos embaixo, nos três jogos */
   #tela-inicio .acoes { position:sticky; bottom:max(16px, env(safe-area-inset-bottom)); }
@@ -235,28 +249,33 @@
     </div>
   </div>
 
-  <details class="vidro">
-    <summary><span>Começar em: <b id="nivel-ini">Esquenta</b></span></summary>
-    <div class="seg" id="seg-nivel" style="margin-top:12px"></div>
-  </details>
-
-  <details class="vidro">
-    <summary>Como jogar</summary>
-    <ul>
-      <li><b>Três níveis.</b> Esquenta, Chama e Incêndio, cada um mais quente. O jogo só sobe de nível quando as cartas do atual acabam.</li>
-      <li><b>Verdade:</b> apenas o sorteado responde.</li>
-      <li><b>Desafio</b> (só no Incêndio): apenas o sorteado cumpre. Nos desafios com tempo, a carta traz um cronômetro.</li>
-      <li><b>Sorteio:</b> é aleatório, feito na hora a cada carta.</li>
-      <li><b>Cartas novas a cada partida:</b> o jogo sorteia 10 de cada baralho e só repete uma carta depois que todas já saíram.</li>
-      <li><b>Não quer?</b> Toque em "Pular esta carta" e segue o jogo.</li>
-    </ul>
-  </details>
+  <div class="vidro">
+    <span class="rotulo">Começar em</span>
+    <div class="seg" id="seg-nivel"></div>
+  </div>
+  <button type="button" class="elo" id="btn-como">Como jogar</button>
 
   <div class="acoes">
     <button class="btn sec oculto" id="btn-continuar">Continuar partida</button>
     <button class="btn" id="btn-comecar">Começar</button>
   </div>
 </main>
+
+<!-- COMO JOGAR: folha por cima da tela inicial -->
+<div class="folha oculto" id="como" role="dialog" aria-modal="true" aria-labelledby="como-titulo">
+  <div class="vidro">
+    <h2 id="como-titulo">Como jogar</h2>
+    <ul>
+      <li><b>Três níveis.</b> Esquenta, Chama e Incêndio, cada um mais quente. O jogo só sobe de nível quando as cartas do atual acabam.</li>
+      <li><b>Verdade:</b> apenas o sorteado responde.</li>
+      <li><b>Desafio</b> (só no Incêndio): apenas o sorteado cumpre. Nos desafios com tempo, a carta traz um cronômetro.</li>
+      <li><b>Sorteio:</b> é aleatório, feito na hora a cada carta.</li>
+      <li><b>Cartas novas a cada partida:</b> o jogo sorteia 10 de cada baralho e só repete uma carta depois que todas já saíram.</li>
+      <li><b>Não quer?</b> Toque em "Pular" e segue o jogo.</li>
+    </ul>
+    <button type="button" class="btn" id="btn-entendi">Entendi</button>
+  </div>
+</div>
 
 <!-- TELA DE JOGO -->
 <main class="tela" id="tela-jogo">
@@ -279,20 +298,17 @@
           <div class="tipo" id="carta-tipo"></div>
           <div class="texto" id="carta-texto"></div>
           <div class="timer oculto" id="timer"><span id="timer-tempo" aria-live="polite"></span><button type="button" id="btn-timer">Iniciar</button></div>
-          <div class="sorteio">
-            <span class="rotulo" id="sorteio-rotulo"></span>
-            <div class="fichas">
-              <div class="ficha" id="ficha0"><span class="bola"></span><span class="nomej"></span></div>
-              <div class="ficha" id="ficha1"><span class="bola"></span><span class="nomej"></span></div>
-            </div>
+          <div class="vez" id="vez">
+            <span class="bola" id="vez-bola" aria-hidden="true"></span>
+            <div><span class="rotulo" id="sorteio-rotulo"></span><b id="vez-nome"></b></div>
           </div>
         </div>
         <div class="verso costas" aria-hidden="true"><svg><use href="#s-chama"/></svg></div>
       </div>
       </div>
-      <div class="rodape">
+      <div class="rodape dupla">
+        <button class="btn sec" id="btn-pular">Pular</button>
         <button class="btn" id="btn-proxima">Próxima carta</button>
-        <button class="pular" id="btn-pular">Pular esta carta</button>
       </div>
     </div>
 
@@ -708,10 +724,9 @@ function proximaCarta() {
     const tempo = !ehVerdade && /(\d+) (minuto|segundo)/.exec(t); // desafio com tempo ganha cronômetro
     prepararTimer(tempo ? tempo[1] * (tempo[2] === 'minuto' ? 60 : 1) : 0);
   };
-  [0, 1].forEach(i => {
-    const f = $('ficha' + i);
-    f.className = 'ficha'; f.querySelector('.bola').textContent = inicial(J.nomes[i]); f.querySelector('.nomej').textContent = J.nomes[i];
-  });
+  const mostrar = i => { $('vez-bola').textContent = inicial(J.nomes[i]); $('vez-nome').textContent = J.nomes[i]; };
+  const botoes = trava => { $('btn-proxima').disabled = $('btn-pular').disabled = trava; };
+  $('vez').classList.remove('saiu');
   $('carta').classList.remove('entra'); void $('carta').offsetWidth; $('carta').classList.add('entra');
   mostrarEstado('st-carta');
   escrever(carta.t);
@@ -721,20 +736,20 @@ function proximaCarta() {
   J.atual = escolhido;
   const fim = () => {
     bip(784, .16); bip(1175, .3, .13); vibra([50, 40, 140]);
-    [0, 1].forEach(i => $('ficha' + i).className = 'ficha' + (i === escolhido ? ' vence' : ''));
+    mostrar(escolhido); $('vez').classList.add('saiu');
     $('sorteio-rotulo').textContent = carta.so ? (carta.so === 'M' ? 'Carta dela' : 'Carta dele') : ehVerdade ? 'Quem responde' : 'Quem cumpre';
-    $('btn-proxima').disabled = false;
+    botoes(false);
   };
   if (carta.so) return fim();
 
-  $('btn-proxima').disabled = true;
+  botoes(true);
   $('sorteio-rotulo').textContent = 'Sorteando…';
   const passos = 12; let i = 0; // mesma duração para todo sorteio
   setTimeout(function tic() {
     if (rodada !== J.rodada) return; // a carta mudou no meio do sorteio
     if (i >= passos) return fim();
     bip(440, .04); vibra(12);
-    [0, 1].forEach(k => $('ficha' + k).className = 'ficha' + (k === i % 2 ? ' acesa' : ''));
+    mostrar(i % 2);
     i++;
     setTimeout(tic, 70 + i * 12);
   }, 520); // espera a carta terminar de virar
@@ -797,6 +812,8 @@ function voltarAoInicio() {
 }
 
 /* ============ EVENTOS ============ */
+$('btn-como').addEventListener('click', () => $('como').classList.remove('oculto'));
+$('como').addEventListener('click', e => { if (e.target.id === 'como' || e.target.id === 'btn-entendi') $('como').classList.add('oculto'); });
 document.querySelectorAll('.seg[data-jogador] button').forEach(b => b.addEventListener('click', () => {
   const seg = b.parentElement;
   seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -807,7 +824,7 @@ NIVEIS.forEach((n, i) => {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = n.nome; b.setAttribute('aria-pressed', i === 0);
   b.addEventListener('click', () => {
-    J.nivelInicial = i; $('nivel-ini').textContent = n.nome;
+    J.nivelInicial = i;
     $('seg-nivel').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   });
   $('seg-nivel').appendChild(b);
