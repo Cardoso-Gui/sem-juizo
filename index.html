@@ -733,10 +733,10 @@ function anunciar(n, rotulo) {
   $('aviso-rotulo').textContent = rotulo;
   $('aviso-titulo').textContent = nv ? nv.nome : 'Acabou o baralho';
   $('aviso-texto').textContent = nv ? nv.aviso : 'O resto da noite é com vocês.';
-  $('btn-aviso').textContent = nv ? 'Entrar no ' + nv.nome : 'Jogar de novo';
+  $('btn-aviso').textContent = nv ? (nv.nome === 'Chama' ? 'Entrar na ' : 'Entrar no ') + nv.nome : 'Jogar de novo';
   const desenho = { cadeado: '#s-cadeado', fim: '#s-coracao', nivel: '#s-chama' }[tipo];
   $('aviso-emoji').dataset.tipo = tipo;
-  $('aviso-emoji').innerHTML = '<svg><use href="' + desenho + '"/></svg>'.repeat(tipo === 'nivel' ? n + 1 : 1);
+  $('aviso-emoji').innerHTML = ('<svg><use href="' + desenho + '"/></svg>').repeat(tipo === 'nivel' ? n + 1 : 1);
   resumo(tipo !== 'nivel');
   mostrarEstado('st-aviso');
 }
