@@ -94,9 +94,9 @@
   .rodape { margin-top:auto; padding-top:18px; }
 
   /* carta com borda em degradê */
-  .carta { position:relative; border-radius:28px; padding:28px 22px 22px; text-align:center;
+  .carta { border-radius:28px; padding:28px 22px 22px; text-align:center;
            background:linear-gradient(170deg, rgb(40,18,30), rgb(18,8,16)) padding-box, linear-gradient(150deg, var(--c1), transparent 40%, transparent 60%, var(--c2)) border-box;
-           border:1.5px solid transparent; box-shadow:0 24px 60px -18px var(--c2), 0 2px 0 rgba(255,255,255,.04) inset; height:100%; display:flex; flex-direction:column;
+           border:1.5px solid transparent; box-shadow:0 24px 60px -18px var(--c2), 0 2px 0 rgba(255,255,255,.04) inset; position:absolute; inset:0; display:flex; flex-direction:column;
            transform-style:preserve-3d; touch-action:pan-y; -webkit-user-select:none; user-select:none; cursor:grab; }
   .frente { flex:1; min-height:0; display:flex; flex-direction:column; -webkit-backface-visibility:hidden; backface-visibility:hidden; }
   /* verso da carta: o mesmo desenho do portal (losangos, moldura e a chama) */
@@ -110,7 +110,8 @@
   svg { display:block; }
   .simbolo { fill:none; stroke:currentColor; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; }
   /* o monte: as cartas que ainda faltam aparecem empilhadas atrás da carta da vez */
-  .monte { position:relative; height:clamp(440px, 64dvh, 600px); flex:none; margin:auto 0 32px; perspective:1400px; }
+  .monte { position:relative; flex:1 1 auto; min-height:280px; max-height:600px; margin:auto 0 32px; perspective:1400px; }
+  #tela-jogo.ativa { height:100vh; height:100dvh; }
   .pilha i { position:absolute; inset:0; border-radius:28px; transform-origin:50% 100%; transition:transform .35s ease, opacity .35s; }
   .pilha i:nth-child(1) { transform:translateY(9px) scale(.95); z-index:3; }
   .pilha i:nth-child(2) { transform:translateY(18px) scale(.9); opacity:.75; z-index:2; }
@@ -127,13 +128,13 @@
   .texto.longa { font-size:clamp(1.15rem, 5vw, 1.45rem); }
 
   .sorteio { border-top:1px solid rgba(255,255,255,.1); padding-top:14px; }
-  .fichas { display:flex; justify-content:center; gap:26px; margin-top:12px; }
-  .ficha { width:112px; display:flex; flex-direction:column; align-items:center; gap:7px; opacity:.4; transition:opacity .12s; }
+  .fichas { display:flex; justify-content:center; gap:26px; margin-top:18px; }
+  .ficha { width:112px; display:flex; flex-direction:column; align-items:center; gap:12px; opacity:.4; transition:opacity .12s; }
   .nomej { max-width:100%; font-size:.85rem; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ficha.acesa { opacity:1; }
   .ficha.acesa .bola { background:rgba(255,255,255,.24); box-shadow:0 0 0 6px rgba(255,255,255,.08), 0 0 28px rgba(255,255,255,.3); }
   .ficha.vence { opacity:1; }
-  .ficha.vence .bola { background:var(--grad); color:var(--tinta); border-color:transparent; transform:scale(1.22); box-shadow:0 0 0 6px color-mix(in srgb, var(--c2) 25%, transparent), 0 10px 28px -4px var(--c2); }
+  .ficha.vence .bola { background:var(--grad); color:var(--tinta); border-color:transparent; transform:scale(1.12); box-shadow:0 0 0 5px color-mix(in srgb, var(--c2) 25%, transparent), 0 10px 28px -4px var(--c2); }
 
   .timer { display:flex; align-items:center; justify-content:center; gap:12px; margin:-6px 0 18px; }
   .timer span { font-size:1.9rem; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.02em; min-width:3.2ch; }
@@ -173,6 +174,23 @@
   details[open] summary::after { content:'–'; }
   details ul { list-style:none; margin-top:12px; display:flex; flex-direction:column; gap:10px; font-size:.93rem; line-height:1.4; opacity:.9; }
   details li b { color:var(--c1); }
+  /* janela baixa (celular pequeno ou navegador do computador): tudo encolhe um pouco para caber sem rolar */
+  @media (max-height:760px) {
+    .tela { gap:10px; padding-top:max(14px, env(safe-area-inset-top)); padding-bottom:max(14px, env(safe-area-inset-bottom)); }
+    .monte { margin-bottom:26px; }
+    .carta { padding:18px 18px 14px; }
+    .texto { font-size:clamp(1.2rem, 5.4vw, 1.55rem); padding:12px 2px; }
+    .texto.longa { font-size:clamp(1.02rem, 4.5vw, 1.25rem); }
+    .timer { margin:-4px 0 10px; }
+    .rodape { padding-top:10px; }
+    .btn { padding:15px; }
+    .pular { padding:8px; margin-top:2px; }
+    .ficha { gap:8px; } .fichas { margin-top:12px; }
+    .bola { width:46px; height:46px; font-size:1.1rem; }
+  }
+  /* tela inicial: os botões ficam sempre à mão, presos embaixo, nos três jogos */
+  #tela-inicio .acoes { position:sticky; bottom:max(16px, env(safe-area-inset-bottom)); }
+  #tela-inicio .acoes .btn.sec { background:color-mix(in srgb, var(--bg) 86%, #fff); }
   .oculto { display:none !important; }
   @media (prefers-reduced-motion: reduce) { .luz, .carta.entra, .aviso-nivel *, .resumo { animation:none; } .aviso-nivel::before { animation:none; opacity:.5; } .brasas { display:none; } }
 </style>
@@ -680,6 +698,7 @@ function proximaCarta() {
   $('resta').textContent = feitas + ' / ' + J.total;
   $('barra').style.width = (feitas / J.total * 100) + '%';
   $('carta-tipo').textContent = ehVerdade ? 'Verdade' : 'Desafio';
+  $('btn-proxima').textContent = J.baralho.length ? 'Próxima carta' : NIVEIS[J.nivel + 1] ? 'Próximo nível' : 'Encerrar o jogo';
   $('carta').classList.toggle('desafio', !ehVerdade);
   $('carta-tipo').classList.toggle('desafio', !ehVerdade);
   const escrever = t => {
